@@ -20,6 +20,7 @@ const dateStr = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'short',
   day: 'numeric',
+  timeZone: 'UTC', // pubDate is a date-only value; format in UTC to avoid off-by-one
 }).format(d.pubDate);
 const dateISO = d.pubDate.toISOString();
 ---

@@ -16,6 +16,7 @@ const fmt = (date: Date) =>
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: 'UTC', // pubDate is date-only; format in UTC to avoid off-by-one
   }).format(date);
 
 const hasBridge =
