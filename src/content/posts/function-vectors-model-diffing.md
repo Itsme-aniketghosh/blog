@@ -6,7 +6,7 @@ pubDate: 2026-08-06
 tags: ["interpretability", "model-diffing", "activation-engineering", "emergent-misalignment"]
 draft: false
 featured: true
-url: "https://www.lesswrong.com/posts/6iPEuEnguEtmtaqyL/function-vectors-as-a-model-diffing-tool-17-heads-repair-a"
+url: "https://www.lesswrong.com/posts/6iPEuEnguEtmtaqyJ/function-vectors-as-a-model-diffing-tool-17-heads-repair-a"
 platform: "lesswrong"
 ---
 
