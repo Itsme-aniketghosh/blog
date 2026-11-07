@@ -41,15 +41,6 @@ const dateISO = d.pubDate.toISOString();
     <p class="card-desc">{d.description}</p>
 
     <div class="card-foot">
-      {
-        d.tags.length > 0 && (
-          <ul class="tags mono">
-            {d.tags.slice(0, 3).map((t) => (
-              <li>#{t}</li>
-            ))}
-          </ul>
-        )
-      }
       <span class="dest mono">
         {
           isExternal ? (
@@ -112,17 +103,9 @@ const dateISO = d.pubDate.toISOString();
   .card-foot {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 1rem;
     margin-top: 1.1rem;
-  }
-  .tags {
-    display: flex;
-    gap: 0.8rem;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    color: rgb(var(--text-rgb) / 0.4);
   }
   .dest {
     color: rgb(var(--text-rgb) / 0.62);

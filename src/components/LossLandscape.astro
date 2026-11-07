@@ -1,0 +1,385 @@
+---
+// Loss-landscape background, ported from the portfolio. A faint WebGL contour
+// field that drifts, deepens with scroll, and dips under the cursor; a small
+// caped figure ("Superman") is pressed into the same height field and crosses
+// the screen in passes through empty bands, hovering to wave now and then.
+//
+// The portfolio also grew mini-figures on every heading and a finale that lands
+// on its resume links. Those are bolted to the portfolio's DOM (no equivalent
+// here), so this port keeps the landscape + the flyer-on-passes and drops them.
+// Phones / reduced-motion / Data Saver get the still surface only.
+---
+
+<canvas class="loss-bg" id="lossBg" aria-hidden="true"></canvas>
+
+<style>
+  /* Painted under the page (z-index -1) so every section, card and word sits
+     above it. 100lvh keeps the buffer steady as mobile URL bars slide. */
+  .loss-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100lvh;
+    pointer-events: none;
+    z-index: -1;
+  }
+</style>
+
+<script is:inline>
+  ;(function initLossLandscape() {
+    const canvas = document.getElementById('lossBg');
+    const gl = canvas && canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    if (!gl) { if (canvas) canvas.remove(); return; }
+
+    const NSEG = 14, NRIP = 8;
+    const FS = `#version 300 es
+precision highp float;
+uniform vec2 uRes, uM; uniform float uT, uS, uMS, uLo, uHi, uClock;
+uniform vec4 uSeg[${NSEG}]; uniform float uR[${NSEG}];
+uniform vec3 uHead; uniform vec4 uBox;      // box: centre xy, radius, amplitude
+uniform float uGlow;                        // brightens his outline while he waves
+uniform vec4 uRip[${NRIP}];                 // ripple: centre xy, start time, strength
+out vec4 o;
+float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+vec2 g2(vec2 p){ float a = 6.2831853 * h21(p); return vec2(cos(a), sin(a)); }
+float n2(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*f*(f*(f*6.-15.)+10.);
+  float a = dot(g2(i), f), b = dot(g2(i+vec2(1,0)), f-vec2(1,0)), c = dot(g2(i+vec2(0,1)), f-vec2(0,1)), d = dot(g2(i+vec2(1,1)), f-vec2(1,1));
+  return .5 + .5*mix(mix(a, b, u.x), mix(c, d, u.x), u.y); }
+float fbm(vec2 p){ float v = 0., a = .5; mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 3; i++){ v += a*n2(p); p = m*p; a *= .5; } return v / .875; }
+float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba*t); }
+float smin(float a, float b, float k){ float h = clamp(.5 + .5*(b - a)/k, 0., 1.); return mix(b, a, h) - k*h*(1. - h); }
+void main(){
+  vec2 uv = gl_FragCoord.xy / uRes; float asp = uRes.x / uRes.y;
+  vec2 p = (uv - .5) * vec2(asp, 1.);
+  float S = uS;
+  vec2 q = p * mix(1.25, 1.55, S) + vec2(0., -S * 1.6);
+  float h = fbm(q*.95 + vec2(uT*.008, -uT*.006));
+  float swell = sin(dot(p, vec2(2.3, .9)) * mix(1., 1.7, S) - uT*.22 + 4.*h);
+  h += S*S*.075*swell;
+  vec2 mp = (uM - .5) * vec2(asp, 1.);
+  h -= uMS * .16 * exp(-dot(p - mp, p - mp) / .014);
+
+  float ringGlow = 0.;
+  for (int i = 0; i < ${NRIP}; i++) {
+    vec4 r = uRip[i];
+    float age = uClock - r.z;
+    if (r.w <= 0. || age < 0. || age > 7.) continue;
+    float x = length(p - r.xy) - age * .5;
+    float env = exp(-x*x / .012) * r.w * exp(-age * .55) / (1. + age * 1.5);
+    h += env * sin(x * 48.) * .05;
+    ringGlow += env;
+  }
+  float f = h * mix(11., 23., S);
+
+  float fig = 0., edge = 0.;
+  if (uBox.w > .002 && length(p - uBox.xy) < uBox.z) {
+    float d = length(p - uHead.xy) - uHead.z;
+    float k = .045 * (uBox.z - .04);
+    for (int j = 0; j < ${NSEG}; j++) d = smin(d, sdSeg(p, uSeg[j].xy, uSeg[j].zw) - uR[j], k);
+    float w = .008;
+    fig = smoothstep(w, -w, d) * uBox.w;
+    edge = (1. - smoothstep(0., .026, abs(d))) * uBox.w;
+  }
+  f = mix(f, f*.3 + 3., fig*.75) + fig * 3.4;
+
+  float g = min(fract(f), 1. - fract(f)) / max(fwidth(f), 1e-4);
+  float line = 1. - smoothstep(.3, 1.7 + edge*.6, g);
+  float major = 1. - step(.5, mod(floor(f + .5), 5.));
+  vec3 lc = mix(vec3(.52, .60, .68), vec3(.86, .76, .60), smoothstep(.3, .8, h));
+  lc = mix(lc, vec3(.93, .82, .64), max(edge, min(1., ringGlow * .8)));
+  float quiet = mix(uLo, uHi, smoothstep(.6, 1., uv.x)) * mix(1., 1.3, S);
+  float a = mix(.14, .3, major) * mix(quiet, 1., edge) * (1. + (2.6 + 2.4*uGlow)*edge + min(1.5, ringGlow * 1.2));
+  vec3 col = vec3(.047) + vec3(.010, .011, .013) * h + lc * line * a + vec3(.93, .82, .64) * fig * .018;
+  o = vec4(col, 1.);
+}`;
+    const VS = `#version 300 es
+in vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }`;
+    const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); return s; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, mk(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, mk(gl.FRAGMENT_SHADER, FS));
+    gl.bindAttribLocation(prog, 0, 'a');
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { canvas.remove(); return; }
+    gl.useProgram(prog);
+    const U = {};
+    ['uRes', 'uM', 'uT', 'uS', 'uMS', 'uLo', 'uHi', 'uClock', 'uSeg', 'uR', 'uHead', 'uBox', 'uGlow', 'uRip'].forEach(k => U[k] = gl.getUniformLocation(prog, k));
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+    const mqReduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mqSmall = window.matchMedia('(max-width: 760px)');
+    const saveData = !!(navigator.connection && navigator.connection.saveData);
+    const still = () => mqReduce.matches || saveData || mqSmall.matches;
+    const placed = () => mqReduce.matches || saveData;
+
+    let W = 0, H = 0;
+    function size(force) {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!force && w === W && Math.abs(h - H) < 120) return;
+      W = w; H = h;
+      const dpr = Math.min(window.devicePixelRatio || 1, mqSmall.matches ? 1 : 1.5);
+      canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+      kick();
+    }
+    const asp = () => W / H;
+    const toP = (sx, sy) => [(sx / W - .5) * asp(), .5 - sy / H];
+
+    /* ── Rig ── feet at (0,0), hip at (0,.52), head near y = 1. */
+    const dir = a => [Math.sin(a), -Math.cos(a)];
+    const up = a => [Math.sin(a), Math.cos(a)];
+    const add = (p, v, s) => [p[0] + v[0]*s, p[1] + v[1]*s];
+    const HIP = [0, .52];
+    const KEYS = ['lean', 'head', 'aL1', 'aL2', 'aR1', 'aR2', 'gL1', 'gL2', 'gR1', 'gR2', 'cape'];
+    const REST = { lean: 0, head: 0, aL1: -.16, aL2: .12, aR1: .16, aR2: -.12, gL1: -.09, gL2: .03, gR1: .09, gR2: -.03, cape: .1 };
+
+    function rig(P) {
+      const hip = HIP;
+      const neck = add(hip, up(P.lean), .29);
+      const across = [Math.cos(P.lean), -Math.sin(P.lean)];
+      const shL = add(add(neck, across, -.085), up(P.lean), -.025), shR = add(add(neck, across, .085), up(P.lean), -.025);
+      const headC = add(neck, up(P.lean + P.head), .115);
+      const elL = add(shL, dir(P.aL1), .16), hnL = add(elL, dir(P.aL1 + P.aL2), .155);
+      const elR = add(shR, dir(P.aR1), .16), hnR = add(elR, dir(P.aR1 + P.aR2), .155);
+      const hL = add(hip, across, -.04), hR = add(hip, across, .04);
+      const knL = add(hL, dir(P.gL1), .26), ftL = add(knL, dir(P.gL1 + P.gL2), .26);
+      const knR = add(hR, dir(P.gR1), .26), ftR = add(knR, dir(P.gR1 + P.gR2), .26);
+      const segs = [
+        [hip, add(neck, up(P.lean), -.04), .056],
+        [shL, shR, .032],
+        [neck, add(headC, up(P.lean + P.head), -.05), .022],
+        [shL, elL, .03], [elL, hnL, .025],
+        [shR, elR, .03], [elR, hnR, .025],
+        [hL, knL, .039], [knL, ftL, .031],
+        [hR, knR, .039], [knR, ftR, .031],
+      ];
+      const cL = add(shL, dir(P.lean - .22 - P.cape), .36), cR = add(shR, dir(P.lean + .22 + P.cape), .36);
+      segs.push([shL, cL, .022], [shR, cR, .022], [cL, cR, .018]);
+      return { shL, shR, hnL, hnR, headC, headR: .07, segs };
+    }
+    function toWorld(F, v) {
+      const c = Math.cos(F.rot), s = Math.sin(F.rot);
+      const x = (v[0] - HIP[0]) * F.sc, y = (v[1] - HIP[1]) * F.sc;
+      return [F.x + x*c - y*s, F.y + x*s + y*c];
+    }
+    function springTo(F, T, dt) {
+      const k = 110, c = 2 * Math.sqrt(k) * .85;
+      for (const key of KEYS) {
+        const acc = k * (T[key] - F.pose[key]) - c * F.vel[key];
+        F.vel[key] += acc * dt; F.pose[key] += F.vel[key] * dt;
+      }
+    }
+    const rnd = (a, b) => a + Math.random() * (b - a);
+
+    /* ── Ripples ── */
+    const rip = new Float32Array(NRIP * 4);
+    let ripNext = 0;
+    function ripple(p, strength, now) {
+      if (placed()) return;
+      rip.set([p[0], p[1], now / 1000, strength], ripNext * 4);
+      ripNext = (ripNext + 1) % NRIP;
+    }
+
+    /* ── Clean-space map ── a cell is free only where the probe lands on bare
+       page, so the flyer crosses gaps rather than text. */
+    const BARE = new Set(['HTML', 'BODY', 'MAIN', 'SECTION', 'FOOTER']);
+    const GC = 20, GR = 12;
+    const taken = new Uint8Array(GC * GR), clearMask = new Uint8Array(GC * GR);
+    let lastGrid = -1e9;
+    function buildGrid(now) {
+      if (now - lastGrid < 200) return;
+      lastGrid = now;
+      taken.fill(0); clearMask.fill(0);
+      const cw = W / GC, ch = H / GR;
+      for (let y = 0; y < GR; y++) for (let x = 0; x < GC; x++) {
+        for (const fy of [.3, .75]) {
+          const el = document.elementFromPoint((x + .5) * cw, (y + fy) * ch);
+          if (el && !BARE.has(el.tagName)) { taken[y * GC + x] = 1; break; }
+        }
+      }
+      for (let y = 0; y < GR - 1; y++) for (let x = 1; x < GC - 1; x++) {
+        let ok = true;
+        for (let dy = 0; dy <= 1 && ok; dy++) for (let dx = -1; dx <= 1; dx++) if (taken[(y + dy) * GC + x + dx]) { ok = false; break; }
+        if (ok) clearMask[y * GC + x] = 1;
+      }
+    }
+    const cellP = n => toP(((n % GC) + .5) * W / GC, (Math.floor(n / GC) + 1) * H / GR);
+
+    /* ── The flyer ── */
+    const F = {
+      sc: .15, amp: 0, alive: false, dir: 1, pass: null, nextPass: 0,
+      x: 0, y: -.8, vx: 0, vy: 0, rot: 0, wasOff: true, nextWake: 0,
+      pose: { ...REST }, vel: Object.fromEntries(KEYS.map(k => [k, 0])),
+    };
+    const isOff = () => Math.abs(F.x) > asp() / 2 + F.sc * .7 || Math.abs(F.y) > .5 + F.sc * .7;
+    const edgeX = () => asp() / 2 + F.sc * .9;
+    function clearBand() {
+      let best = -1, bc = 0;
+      for (let y = 1; y < GR - 2; y++) {
+        let c = 0;
+        for (let x = 1; x < GC - 1; x++) c += clearMask[y * GC + x];
+        if (c > bc) { bc = c; best = y; }
+      }
+      return bc >= (GC - 2) * .6 ? cellP(best * GC)[1] : null;
+    }
+    function bandOpen(y) {
+      const row = Math.round((.5 - y) * GR - 1);
+      if (row < 0 || row >= GR) return false;
+      let c = 0;
+      for (let x = 1; x < GC - 1; x++) c += clearMask[row * GC + x];
+      return c >= (GC - 2) * .45;
+    }
+    function startPass(now) {
+      const y = clearBand();
+      if (y === null) { F.nextPass = now + 800; return; }
+      F.dir = -(F.dir || -1);
+      F.pass = { y, t0: now, hoverAt: Math.random() < .7 ? rnd(.35, .65) : null, hoverT: null };
+      F.x = -F.dir * edgeX(); F.y = y; F.vx = F.dir * .5; F.vy = 0;
+    }
+    const HOVER_S = 3.2, SWELL = .6, BASE_SC = F.sc;
+    const hovering = now => !!(F.pass && F.pass.hoverT != null && now - F.pass.hoverT < HOVER_S * 1000);
+    function spawn(now) {
+      F.alive = true;
+      F.dir = Math.random() < .5 ? 1 : -1; F.pass = null; F.nextPass = now;
+      F.x = -F.dir * edgeX() * 1.2; F.y = 0;
+    }
+
+    function steer(now, dt) {
+      let tx, ty, speed;
+      if (!F.pass) {
+        F.vx = F.vy = 0;
+        if (now > F.nextPass) startPass(now);
+        if (!F.pass) return;
+      }
+      const P = F.pass, el = (now - P.t0) / 1000;
+      const across = Math.min(1, Math.max(0, (F.dir * F.x + edgeX()) / (2 * edgeX())));
+      if (!P.leaving && !bandOpen(P.y)) { P.leaving = true; if (hovering(now)) P.hoverT = now - HOVER_S * 1000; }
+      if (P.leaving) {
+        tx = F.x + F.dir * .4; ty = F.y; speed = 1.1;
+      } else {
+        if (P.hoverAt != null && P.hoverT == null && across >= P.hoverAt) { P.hoverT = now; ripple([F.x, F.y], 1.2, now); }
+        if (hovering(now)) {
+          F.vx *= Math.max(0, 1 - dt * 3); F.vy *= Math.max(0, 1 - dt * 3);
+          F.x += F.vx * dt; F.y += (P.y + .012 * Math.sin(el * 2) - F.y) * Math.min(1, dt * 2);
+          let diff = -F.rot; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+          F.rot += diff * Math.min(1, dt * 3);
+          if (now > F.nextWake) { ripple([F.x, F.y], .7, now); F.nextWake = now + 700; }
+          return;
+        }
+        tx = F.x + F.dir * .4; ty = P.y + .04 * Math.sin(across * Math.PI * 2) + .01 * Math.sin(el * 1.6);
+        speed = .36;
+      }
+      if (F.dir * F.x > edgeX()) { F.pass = null; F.nextPass = now + rnd(1500, 3000); return; }
+      const dx = tx - F.x, dy = ty - F.y, d = Math.hypot(dx, dy) || 1;
+      const k = Math.min(1, dt * 1.4);
+      F.vx += (dx / d * speed - F.vx) * k; F.vy += (dy / d * speed - F.vy) * k;
+      F.x += F.vx * dt; F.y += F.vy * dt;
+
+      const sp = Math.hypot(F.vx, F.vy);
+      const want = sp < .06 ? 0 : Math.atan2(-F.vx, F.vy);
+      let diff = want - F.rot; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      F.rot += diff * Math.min(1, dt * 2.5);
+
+      const off = isOff();
+      if (F.wasOff && !off) ripple([F.x, F.y], 1.2, now);
+      F.wasOff = off;
+      if (!off && sp > .15 && now > F.nextWake) { ripple([F.x - F.vx * .25, F.y - F.vy * .25], .45, now); F.nextWake = now + 420; }
+    }
+
+    function targets(now) {
+      const T = { ...REST };
+      const t = now / 1000;
+      const P = F.pass;
+      if (hovering(now)) {
+        // upright, legs loose, waving at the visitor with the arm away from travel
+        const h = (now - P.hoverT) / 1000;
+        T.cape = .08 + .05 * Math.sin(t * 3);
+        T.gL1 = -.06; T.gL2 = .18 + .06 * Math.sin(t * 2); T.gR1 = .06; T.gR2 = .22 + .06 * Math.sin(t * 2 + 1);
+        T.head = .1 * Math.sin(h * 1.5);
+        if (h > .5 && h < HOVER_S - .4) {
+          if (F.dir > 0) { T.aL1 = -2.4; T.aL2 = -.5 - .45 * Math.sin(h * 9); }
+          else { T.aR1 = 2.4; T.aR2 = .5 + .45 * Math.sin(h * 9); }
+        }
+        return T;
+      }
+      // Superman: one fist forward, other arm along the side, legs together with a kick.
+      const kick = .1 * Math.sin(t * 7);
+      T.aL1 = -2.95; T.aL2 = 0; T.aR1 = .3 + .05 * Math.sin(t * 2); T.aR2 = -.08;
+      T.gL1 = -.03 + kick; T.gL2 = .1; T.gR1 = .03 - kick; T.gR2 = .1;
+      T.cape = .2 + .16 * Math.sin(t * 13);
+      T.head = .05 * Math.sin(t * .8);
+      return T;
+    }
+
+    const mouse = { x: .5, y: .5, tx: .5, ty: .5, s: 0, last: -1e9 };
+    const seg = new Float32Array(NSEG * 4), rad = new Float32Array(NSEG);
+    let raf = 0, last = performance.now(), phase = 0;
+    function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+    function frame(now) {
+      raf = 0;
+      size(false);
+      const dt = Math.min(1 / 30, (now - last) / 1000); last = now;
+      const calm = still();
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      const s = docH > 0 ? Math.min(1, Math.max(0, window.scrollY / docH)) : 0;
+      if (!calm) phase += dt * (1 + 2.2 * s * s);
+      mouse.x += (mouse.tx - mouse.x) * .12;
+      mouse.y += (mouse.ty - mouse.y) * .12;
+      mouse.s += ((!calm && now - mouse.last < 1500 ? 1 : 0) - mouse.s) * .05;
+      const show = !mqSmall.matches;
+      buildGrid(now);
+
+      if (show && !F.alive) spawn(now);   // the flyer crosses for the whole visit
+
+      if (F.alive) {
+        F.amp = calm ? 1 : Math.min(1, F.amp + dt / 1.2);
+        F.boost = (F.boost || 0) + ((hovering(now) ? 1 : 0) - (F.boost || 0)) * Math.min(1, dt * 2.5);
+        F.sc = BASE_SC * (1 + SWELL * F.boost);
+        steer(now, dt);
+        const T = targets(now);
+        if (calm) Object.assign(F.pose, T); else springTo(F, T, dt);
+      }
+
+      const r = rig(F.pose), G = F;
+      r.segs.forEach(([a, b, w], j) => { const A = toWorld(G, a), B = toWorld(G, b); seg.set([A[0], A[1], B[0], B[1]], j * 4); rad[j] = w * F.sc * 1.35; });
+      const hc = toWorld(G, r.headC);
+
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform2f(U.uRes, canvas.width, canvas.height);
+      gl.uniform1f(U.uT, phase); gl.uniform1f(U.uS, s); gl.uniform1f(U.uClock, now / 1000);
+      gl.uniform2f(U.uM, mouse.x, mouse.y); gl.uniform1f(U.uMS, mouse.s);
+      if (mqSmall.matches) { gl.uniform1f(U.uLo, .45); gl.uniform1f(U.uHi, .45); }
+      else { gl.uniform1f(U.uLo, .5); gl.uniform1f(U.uHi, 1); }
+      gl.uniform4fv(U.uSeg, seg); gl.uniform1fv(U.uR, rad);
+      gl.uniform3f(U.uHead, hc[0], hc[1], r.headR * F.sc);
+      gl.uniform4f(U.uBox, F.x, F.y, F.sc * .85 + .04, show && F.alive ? F.amp : 0);
+      gl.uniform1f(U.uGlow, F.boost || 0);
+      gl.uniform4fv(U.uRip, rip);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      if (!calm || mouse.s > .01) kick();
+    }
+
+    window.addEventListener('scroll', kick, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(() => size(false)).observe(canvas);
+    else window.addEventListener('resize', () => size(false));
+    if (mqSmall.addEventListener) mqSmall.addEventListener('change', () => size(true));
+    window.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse' || still()) return;
+      mouse.tx = e.clientX / window.innerWidth;
+      mouse.ty = 1 - e.clientY / window.innerHeight;
+      mouse.last = performance.now();
+      kick();
+    }, { passive: true });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; });
+    canvas.addEventListener('webglcontextrestored', () => location.reload());
+
+    size(true);
+  })();
+</script>

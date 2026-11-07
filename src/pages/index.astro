@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import LossLandscape from '../components/LossLandscape.astro';
 import PostCard from '../components/PostCard.astro';
 import KindFilter from '../components/KindFilter.astro';
 import { href } from '../lib/paths';
@@ -20,6 +21,7 @@ const headWords = ['Everything', 'I', 'write,', 'in', 'one', 'place.'];
 ---
 
 <Base ogType="website">
+  <LossLandscape />
   <section class="hero wrap">
     <p class="eyebrow mono">Aniket Ghosh · Writing</p>
     <h1 class="hero-title">
@@ -52,7 +54,7 @@ const headWords = ['Everything', 'I', 'write,', 'in', 'one', 'place.'];
           <div class="controls">
             <KindFilter counts={counts} />
           </div>
-          <div class="stream">
+          <div class="stream reveal-stagger">
             {posts.map((entry) => <PostCard entry={entry} />)}
           </div>
         </>
@@ -86,8 +88,24 @@ const headWords = ['Everything', 'I', 'write,', 'in', 'one', 'place.'];
 
 <style>
   .hero {
+    position: relative;
     padding-top: clamp(4rem, 3rem + 8vw, 9rem);
     padding-bottom: clamp(3rem, 2rem + 5vw, 6rem);
+  }
+  /* Keep the cream text legible over the live contour field behind it:
+     a soft radial pull-down of the background, under the hero content. */
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: -2rem -4rem;
+    z-index: -1;
+    background: radial-gradient(
+      120% 90% at 20% 35%,
+      rgb(var(--bg-rgb) / 0.85),
+      rgb(var(--bg-rgb) / 0.4) 55%,
+      transparent 80%
+    );
+    pointer-events: none;
   }
   .eyebrow {
     color: var(--muted);
