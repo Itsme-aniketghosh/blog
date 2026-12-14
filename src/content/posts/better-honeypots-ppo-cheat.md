@@ -1,6 +1,6 @@
 ---
 title: "Better honeypots, fewer tries: training an optimizer to make PPO cheat"
-description: "A learned optimizer, trained on cheap synthetic functions and applied without retraining, finds gridworld levels where PPO reward-hacks 79% of the time — beating CMA-ES and Bayesian optimization."
+description: "A panel of learned optimizers plus CMA-ES finds gridworld levels where PPO reward-hacks 90% of the time, against 70% for CMA-ES alone."
 kind: "research"
 pubDate: 2026-11-05
 tags: ["reward-hacking", "reinforcement-learning", "learned-optimizers", "ai-safety"]
