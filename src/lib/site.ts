@@ -3,16 +3,16 @@
 // piece actually lives. Update the URLs below to your real handles.
 
 export const site = {
-  title: 'Aniket Ghosh — Writing',
+  title: 'Aniket Ghosh — Writing on Interpretability & AI Safety',
   author: 'Aniket Ghosh',
   description:
-    "Aniket Ghosh's writing. Research on what goes on inside neural networks, and essays on most other things. Whatever I publish, wherever it lands, gets tracked here.",
+    "Aniket Ghosh's writing. Mechanistic interpretability and AI safety research on what goes on inside neural networks, and essays on most other things. Whatever I publish, wherever it lands, gets tracked here.",
   // Absolute base for RSS/OG. Matches astro.config `site` + `base`.
   url: 'https://itsme-aniketghosh.github.io/blog',
   locale: 'en',
 } as const;
 
-export type PlatformId = 'lesswrong' | 'substack' | 'medium' | 'site';
+export type PlatformId = 'lesswrong' | 'arxiv' | 'substack' | 'medium' | 'site';
 
 // Platform display metadata. `label` is used on cards/bridge links.
 export const platforms: Record<
@@ -23,6 +23,11 @@ export const platforms: Record<
     label: 'LessWrong',
     verb: 'Read on', // research discussion home
     home: 'https://www.lesswrong.com/users/aniket-ghosh',
+  },
+  arxiv: {
+    label: 'arXiv',
+    verb: 'Read on',
+    home: 'https://arxiv.org/abs/2611.36832',
   },
   substack: {
     label: 'Substack',

@@ -28,7 +28,7 @@ const posts = defineCollection({
     // Where the full piece lives. If set, this entry is a pointer (external).
     url: z.url().optional(),
     // Which platform `url` points to (also used for the outbound label).
-    platform: z.enum(['lesswrong', 'substack', 'medium', 'site']).optional(),
+    platform: z.enum(['lesswrong', 'arxiv', 'substack', 'medium', 'site']).optional(),
     // Extra mirrors / discussion homes for the same piece.
     crosspost: z
       .object({

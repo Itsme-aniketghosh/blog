@@ -23,6 +23,22 @@ const {
 
 const pageTitle = title ? `${title} — ${site.author}` : site.title;
 const canonical = new URL(href(path), site.url.replace(/\/blog$/, '')).toString();
+// Reuse the portfolio's share image and Person node so Google ties both sites to one author.
+const ogImage = 'https://itsme-aniketghosh.github.io/og-image.jpg';
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Blog',
+  name: site.title,
+  description: site.description,
+  url: site.url + '/',
+  inLanguage: 'en-US',
+  author: {
+    '@type': 'Person',
+    '@id': 'https://itsme-aniketghosh.github.io/#person',
+    name: site.author,
+    url: 'https://itsme-aniketghosh.github.io/',
+  },
+};
 const nav = [
   { label: 'Writing', href: href('/#writing') },
   { label: 'Portfolio', href: 'https://itsme-aniketghosh.github.io', external: true },
@@ -54,7 +70,15 @@ const nav = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={site.title} />
+    <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title ?? site.title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="author" content={site.author} />
+    <link rel="me" href="https://itsme-aniketghosh.github.io/" />
+    <link rel="me" href="https://www.lesswrong.com/users/aniket-ghosh" />
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
     {/* KaTeX CSS, self-hosted, only when the page renders math. */}
     {math && <link rel="stylesheet" href={href('/katex/katex.min.css')} />}
