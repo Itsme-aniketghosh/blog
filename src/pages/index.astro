@@ -5,7 +5,7 @@ import LossLandscape from '../components/LossLandscape.astro';
 import PostCard from '../components/PostCard.astro';
 import KindFilter from '../components/KindFilter.astro';
 import { href } from '../lib/paths';
-import { elsewhere } from '../lib/site';
+import { elsewhere, site } from '../lib/site';
 
 const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime()
@@ -17,19 +17,31 @@ const counts = {
   personal: posts.filter((p) => p.data.kind === 'personal').length,
 };
 
+const blogPosts = posts.map((p) => ({
+  '@type': 'BlogPosting',
+  headline: p.data.title,
+  description: p.data.description,
+  url: p.data.url ?? `${site.url}/posts/${p.id}/`,
+  datePublished: p.data.pubDate.toISOString().slice(0, 10),
+  author: { '@id': 'https://itsme-aniketghosh.github.io/#person' },
+}));
+
 const headWords = ['Everything', 'I', 'write,', 'in', 'one', 'place.'];
 ---
 
-<Base ogType="website">
+<Base ogType="website" blogPosts={blogPosts}>
   <LossLandscape />
   <section class="hero wrap">
     <p class="eyebrow mono">Aniket Ghosh · Writing</p>
     <h1 class="hero-title">
       {
         headWords.map((w, i) => (
+          <>
+          {i > 0 && ' '}
           <span class="word-mask">
             <span class="word" style={`--i:${i}`}>{w}</span>
           </span>
+          </>
         ))
       }
     </h1>
@@ -125,7 +137,6 @@ const headWords = ['Everything', 'I', 'write,', 'in', 'one', 'place.'];
     display: inline-block;
     overflow: hidden;
     vertical-align: bottom;
-    margin-right: 0.22em;
   }
   .word {
     display: inline-block;

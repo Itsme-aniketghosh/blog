@@ -11,6 +11,10 @@ interface Props {
   /** Load KaTeX CSS only when a page needs math. */
   math?: boolean;
   ogType?: 'website' | 'article';
+  /** Keep the page out of search (e.g. 404): emits robots noindex, skips canonical/og:url. */
+  noindex?: boolean;
+  /** schema.org BlogPosting nodes for the home page's Blog JSON-LD. */
+  blogPosts?: Record<string, unknown>[];
 }
 
 const {
@@ -19,10 +23,13 @@ const {
   path = '',
   math = false,
   ogType = 'website',
+  noindex = false,
+  blogPosts,
 } = Astro.props;
 
 const pageTitle = title ? `${title} — ${site.author}` : site.title;
-const canonical = new URL(href(path), site.url.replace(/\/blog$/, '')).toString();
+// Trailing slash: GitHub Pages serves every page as a directory and 301s the slashless form.
+const canonical = new URL(href(path).replace(/\/?$/, '/'), Astro.site).toString();
 // Reuse the portfolio's share image and Person node so Google ties both sites to one author.
 const ogImage = 'https://itsme-aniketghosh.github.io/og-image.jpg';
 const jsonLd = {
@@ -38,6 +45,7 @@ const jsonLd = {
     name: site.author,
     url: 'https://itsme-aniketghosh.github.io/',
   },
+  ...(blogPosts && { blogPost: blogPosts }),
 };
 const nav = [
   { label: 'Writing', href: href('/#writing') },
@@ -62,13 +70,13 @@ const nav = [
 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
 
     <!-- Open Graph / Twitter -->
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={title ?? site.title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:site_name" content={site.title} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
@@ -80,7 +88,7 @@ const nav = [
     <link rel="me" href="https://www.lesswrong.com/users/aniket-ghosh" />
     <link rel="me" href="https://scholar.google.com/citations?user=4GOWFZoAAAAJ" />
     <link rel="me" href="https://www.alphaxiv.org/@aniket-ghosh" />
-    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 
     {/* KaTeX CSS, self-hosted, only when the page renders math. */}
     {math && <link rel="stylesheet" href={href('/katex/katex.min.css')} />}

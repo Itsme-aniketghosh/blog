@@ -12,7 +12,7 @@ import rehypeKatex from 'rehype-katex';
 // Every internal link/asset must respect BASE_URL — see src/lib/paths.ts.
 export default defineConfig({
   site: 'https://itsme-aniketghosh.github.io',
-  base: '/blog',
+  base: '/blog/', // trailing slash: sitemap otherwise lists the home as both /blog and /blog/
   trailingSlash: 'ignore',
 
   markdown: {
