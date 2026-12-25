@@ -1,16 +1,19 @@
 ---
-// Signature element: a Tufte-style margin note. On wide screens it sits in the
-// right margin, aligned to its anchor; on narrow screens it collapses to an
-// inline, numbered aside. Uses a checkbox toggle so it works with zero JS.
-let counter = (globalThis as any).__sidenoteCounter ?? 0;
-counter += 1;
-(globalThis as any).__sidenoteCounter = counter;
+// Signature element: a Tufte-style margin note. On wide screens it floats into
+// the right margin, aligned to its anchor line; on narrow screens it collapses
+// to an inline, numbered aside. Uses a checkbox toggle so it works with zero JS.
+// The counter lives on Astro.locals so numbering restarts on every page.
+const locals = Astro.locals as { sidenoteCount?: number };
+const counter = (locals.sidenoteCount ?? 0) + 1;
+locals.sidenoteCount = counter;
 const id = `sn-${counter}`;
 ---
 
 <span class="sidenote-wrap">
-  <label for={id} class="sidenote-ref" aria-hidden="true">{counter}</label>
   <input type="checkbox" id={id} class="sidenote-toggle" />
+  <label for={id} class="sidenote-ref"
+    ><span class="sr-only">Side note </span>{counter}</label
+  >
   <small class="sidenote" role="note">
     <span class="sidenote-num" aria-hidden="true">{counter}</span>
     <slot />
@@ -31,14 +34,26 @@ const id = `sn-${counter}`;
     color: rgb(var(--text-rgb) / 0.55);
     cursor: pointer;
     padding: 0 0.15em;
+    border-radius: 2px;
     transition: color 0.2s var(--ease);
   }
-  .sidenote-ref:hover {
+  .sidenote-ref:hover,
+  .sidenote-toggle:checked + .sidenote-ref {
     color: var(--text);
   }
 
+  /* Visually hidden but still focusable; the label shows the focus ring. */
   .sidenote-toggle {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .sidenote-toggle:focus-visible + .sidenote-ref {
+    outline: 2px solid rgb(var(--text-rgb) / 0.6);
+    outline-offset: 3px;
   }
 
   .sidenote {
@@ -50,25 +65,25 @@ const id = `sn-${counter}`;
   .sidenote-num {
     font-family: var(--mono);
     font-size: 0.7em;
-    color: rgb(var(--text-rgb) / 0.5);
+    color: rgb(var(--text-rgb) / 0.55);
     margin-right: 0.4em;
   }
 
-  /* Wide: float into the right margin provided by the Post grid. */
+  /* Wide: float past the prose column's right edge into the 18rem margin that
+     Post.astro reserves. Floating keeps it on its anchor line; clear stacks
+     consecutive notes instead of overlapping them. */
   @media (min-width: 1080px) {
-    .sidenote-ref {
-      display: none; /* margin notes are visible; no marker needed */
+    .sidenote-toggle,
+    .sidenote-ref,
+    .sidenote-num {
+      display: none; /* the note is always visible; no toggle needed */
     }
     .sidenote {
-      position: absolute;
-      left: calc(100% + 2.5rem);
-      top: 0;
+      float: right;
+      clear: right;
       width: 15rem;
-      display: block;
+      margin-right: -17.5rem;
       text-align: left;
-    }
-    .sidenote-num {
-      display: none;
     }
   }
 

@@ -22,7 +22,6 @@ const posts = defineCollection({
     updated: z.coerce.date().optional(),
     tags: z.array(z.string()).default([]),
     draft: z.boolean().default(false),
-    featured: z.boolean().default(false),
 
     // --- Bridge fields -----------------------------------------------------
     // Where the full piece lives. If set, this entry is a pointer (external).

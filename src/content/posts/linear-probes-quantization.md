@@ -6,7 +6,6 @@ kind: "research"
 pubDate: 2026-07-25
 tags: ["interpretability", "quantization", "mech-interp"]
 draft: false
-featured: false
 url: "https://www.lesswrong.com/posts/oJJyYDgPD95jEfvQx/linear-probes-tell-you-where-quantization-will-hurt"
 platform: "lesswrong"
 ---

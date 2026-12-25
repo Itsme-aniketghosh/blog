@@ -5,7 +5,6 @@ kind: "research"
 pubDate: 2026-12-21
 tags: ["interpretability", "sycophancy", "post-training", "dpo", "ai-safety"]
 draft: false
-featured: false
 url: "https://www.lesswrong.com/posts/z5LBzeyfpz8TEeb3q/tracing-sycophancy-through-post-training-a-mechanistic"
 platform: "lesswrong"
 ---
