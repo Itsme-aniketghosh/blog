@@ -22,7 +22,7 @@ const blogPosts = posts.map((p) => ({
   headline: p.data.title,
   description: p.data.description,
   url: p.data.url ?? `${site.url}/posts/${p.id}/`,
-  datePublished: p.data.pubDate.toISOString().slice(0, 10),
+  datePublished: p.data.pubDate.toISOString(), // full datetime: Google flags date-only values
   author: { '@id': 'https://itsme-aniketghosh.github.io/#person' },
 }));
 
