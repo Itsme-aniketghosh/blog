@@ -47,7 +47,7 @@ const hasBridge =
           hasBridge && (
             <div class="post-bridge">
               <span class="mono bridge-label">Also on</span>
-              <CrosspostLinks crosspost={d.crosspost} variant="inline" />
+              <CrosspostLinks crosspost={d.crosspost} />
             </div>
           )
         }
@@ -170,7 +170,7 @@ const hasBridge =
     list-style: none;
     margin: 0;
     padding: 0;
-    color: rgb(var(--text-rgb) / 0.45);
+    color: rgb(var(--text-rgb) / 0.55);
   }
   .discuss {
     color: var(--muted);

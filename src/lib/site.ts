@@ -17,26 +17,22 @@ export type PlatformId = 'lesswrong' | 'arxiv' | 'substack' | 'medium' | 'site';
 // Platform display metadata. `label` is used on cards/bridge links.
 export const platforms: Record<
   Exclude<PlatformId, 'site'>,
-  { label: string; verb: string; home: string }
+  { label: string; home: string }
 > = {
   lesswrong: {
     label: 'LessWrong',
-    verb: 'Read on', // research discussion home
     home: 'https://www.lesswrong.com/users/aniket-ghosh',
   },
   arxiv: {
     label: 'arXiv',
-    verb: 'Read on',
     home: 'https://arxiv.org/abs/2611.36832',
   },
   substack: {
     label: 'Substack',
-    verb: 'Read on',
     home: 'https://itsmeaniketghosh.substack.com/',
   },
   medium: {
     label: 'Medium',
-    verb: 'Read on',
     home: 'https://medium.com/@aniket.ghosh',
   },
 };

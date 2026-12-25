@@ -12,33 +12,43 @@ const items = [
 ] as const;
 ---
 
-<div class="filter mono" role="tablist" aria-label="Filter writing by kind">
-  {
-    items.map((it, i) => (
-      <button
-        role="tab"
-        class="filter-btn"
-        data-filter={it.key}
-        aria-selected={i === 0 ? 'true' : 'false'}
-      >
-        {it.label}
-        <span class="count">{it.n}</span>
-      </button>
-    ))
-  }
+{/* Hidden until the script runs: without JS the buttons would do nothing. */}
+<div class="kind-filter" hidden>
+  <div class="filter mono" role="group" aria-label="Filter writing by kind">
+    {
+      items.map((it, i) => (
+        <button
+          type="button"
+          class="filter-btn"
+          data-filter={it.key}
+          aria-pressed={i === 0 ? 'true' : 'false'}
+        >
+          {it.label}{' '}
+          <span class="count">{it.n}</span>
+        </button>
+      ))
+    }
+  </div>
+  <p class="filter-empty" aria-live="polite"></p>
 </div>
 
 <script>
-  const buttons = document.querySelectorAll<HTMLButtonElement>('.filter-btn');
+  const root = document.querySelector<HTMLElement>('.kind-filter')!;
+  const empty = root.querySelector<HTMLElement>('.filter-empty')!;
+  const buttons = root.querySelectorAll<HTMLButtonElement>('.filter-btn');
   const cards = document.querySelectorAll<HTMLElement>('[data-kind]');
+  root.hidden = false;
 
   function apply(kind: string) {
+    let shown = 0;
     for (const card of cards) {
       const show = kind === 'all' || card.dataset.kind === kind;
       card.style.display = show ? '' : 'none';
+      if (show) shown++;
     }
+    empty.textContent = shown === 0 ? 'Nothing here yet.' : '';
     for (const b of buttons) {
-      b.setAttribute('aria-selected', b.dataset.filter === kind ? 'true' : 'false');
+      b.setAttribute('aria-pressed', b.dataset.filter === kind ? 'true' : 'false');
     }
     const url = new URL(location.href);
     if (kind === 'all') url.searchParams.delete('kind');
@@ -84,15 +94,22 @@ const items = [
   .filter-btn:hover {
     color: var(--text);
   }
-  .filter-btn[aria-selected='true'] {
+  .filter-btn[aria-pressed='true'] {
     background: rgb(var(--text-rgb) / 0.08);
     color: var(--text);
   }
   .count {
     font-size: 0.9em;
-    color: rgb(var(--text-rgb) / 0.35);
-  }
-  .filter-btn[aria-selected='true'] .count {
     color: rgb(var(--text-rgb) / 0.55);
+  }
+  .filter-btn[aria-pressed='true'] .count {
+    color: rgb(var(--text-rgb) / 0.75);
+  }
+  .filter-empty {
+    margin: 1.25rem 0 0;
+    color: rgb(var(--text-rgb) / 0.6);
+  }
+  .filter-empty:empty {
+    display: none;
   }
 </style>

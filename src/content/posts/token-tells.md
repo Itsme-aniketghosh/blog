@@ -5,7 +5,6 @@ kind: "research"
 pubDate: 2026-11-27
 tags: ["interpretability", "steering-vectors", "backdoor-auditing", "ai-safety", "paper"]
 draft: false
-featured: false
 url: "https://arxiv.org/abs/2611.36832"
 platform: "arxiv"
 ---

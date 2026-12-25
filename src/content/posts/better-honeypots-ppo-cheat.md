@@ -5,7 +5,6 @@ kind: "research"
 pubDate: 2026-11-05
 tags: ["reward-hacking", "reinforcement-learning", "learned-optimizers", "ai-safety"]
 draft: false
-featured: false
 url: "https://www.lesswrong.com/posts/QDh99yfGc2WvyotcR/better-honeypots-fewer-tries-training-an-optimizer-to-make-2"
 platform: "lesswrong"
 ---

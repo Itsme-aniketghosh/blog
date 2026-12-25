@@ -65,17 +65,16 @@ No neon/vivid accents. No identical-size card grids (vary rhythm). No serif-body
 - **Astro 7** (static output). Content Layer API: collections use the `glob` loader; render with the standalone `render(entry)` from `astro:content`; entry slug is `entry.id`.
 - **MDX** for native posts.
 - **Tailwind v4** via `@tailwindcss/vite` (not the old integration); tokens mirrored into `@theme` in `src/styles/global.css`.
-- **Math:** `remark-math` + `rehype-katex`, wired through `markdown.processor: unified({...})` (Astro 7 replaced the top-level `remarkPlugins`/`rehypePlugins` fields). KaTeX CSS is self-hosted in `public/katex/` and linked **only** when a page sets `math: true`.
+- **Math:** `remark-math` + `rehype-katex`, wired through `markdown.processor: unified({...})` (Astro 7 replaced the top-level `remarkPlugins`/`rehypePlugins` fields). KaTeX CSS is self-hosted in `public/katex/` and linked **only** when a page sets `math: true`. `package.json` `overrides` pins `katex` to the CSS version; bump both together.
 - **Code:** `astro-expressive-code` (before `mdx()` in the integrations array), themed to the two-tone palette (`#0f0f0f` well, JetBrains Mono, 8px radius).
 - **Fonts:** self-hosted via `@fontsource/*` (no CDN, no layout shift).
 - **Feeds/SEO:** `@astrojs/rss` (`/rss.xml`) + `@astrojs/sitemap`.
-- **`motion`** is installed for future interactions (not yet used).
 
 ## Structure
 
 ```
 blog/
-├── astro.config.mjs           # site + base '/blog'; unified() math; expressive-code; tailwind vite
+├── astro.config.mjs           # site + base '/blog/'; unified() math; expressive-code; tailwind vite
 ├── src/
 │   ├── content.config.ts      # posts collection (glob loader + Zod schema)
 │   ├── content/posts/         # .md (external pointers) / .mdx (native)
@@ -90,16 +89,15 @@ blog/
 │   │   ├── Prose.astro        # reading container (measure + rhythm + prose typography)
 │   │   ├── SideNote.astro     # signature margin note (zero-JS toggle)
 │   │   ├── PostCard.astro     # archive/home entry — links out (external) or in (native)
-│   │   ├── CrosspostLinks.astro # outbound bridge links (primary buttons / inline)
+│   │   ├── CrosspostLinks.astro # outbound "Also on" bridge links
 │   │   └── KindFilter.astro   # quiet all/research/personal filter over one stream
 │   └── pages/
-│       ├── index.astro        # home: hero + Recent + Elsewhere hub
-│       ├── posts/index.astro  # unified archive + kind filter
+│       ├── index.astro        # home: hero + unified archive (#writing) + kind filter + Elsewhere hub
 │       ├── posts/[...slug].astro # native reader (getStaticPaths skips external entries)
 │       ├── rss.xml.ts         # feed (external items link out, native to local page)
 │       └── 404.astro
 └── public/
-    ├── favicon.svg
+    ├── favicon.ico
     └── katex/                 # self-hosted KaTeX css + fonts
 ```
 
@@ -116,7 +114,6 @@ pubDate: 2026-07-15
 updated: 2026-07-20            # optional
 tags: ["interpretability", "mech-interp"]
 draft: false
-featured: false
 # --- Bridge: set url + platform for an EXTERNAL pointer (no local page) ---
 url: "https://www.lesswrong.com/posts/..."
 platform: "lesswrong"          # lesswrong | substack | medium | site
@@ -160,7 +157,7 @@ npm run format     # prettier (incl. prettier-plugin-astro)
 - Static site — Lighthouse Performance/SEO/Best-Practices near 100.
 
 ## Deployment — GitHub Pages
-- `astro.config.mjs`: `site: 'https://itsme-aniketghosh.github.io'`, `base: '/blog'`.
+- `astro.config.mjs`: `site: 'https://itsme-aniketghosh.github.io'`, `base: '/blog/'`.
 - **Base-path gotcha (project pages):** every internal link/asset must respect `base`. Use `href()` / `asset()` from `src/lib/paths.ts` — a hard-coded `/posts/x` breaks in production (real path is `/blog/posts/x`).
 - Deploy via GitHub Actions (`.github/workflows/deploy.yml`, `withastro/action`) on push to `main`. Set the repo's Pages source to **GitHub Actions**.
 

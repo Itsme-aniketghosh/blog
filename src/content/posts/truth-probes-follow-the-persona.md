@@ -5,7 +5,6 @@ kind: "research"
 pubDate: 2026-11-20
 tags: ["interpretability", "linear-probes", "personas", "causal-ablation"]
 draft: false
-featured: false
 url: "https://www.lesswrong.com/posts/rzdZSGcinM4DEMaKG/truth-probes-follow-the-persona-but-the-answer-doesn-t-go-1"
 platform: "lesswrong"
 ---

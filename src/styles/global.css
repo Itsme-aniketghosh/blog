@@ -35,7 +35,6 @@
 
   /* Motion — exponential ease-out, springy but restrained */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Expose tokens to Tailwind v4 utilities (so text-ink, bg-surface, etc. map to tokens). */
@@ -150,11 +149,6 @@ h4 {
   max-width: 72rem;
   margin-inline: auto;
   padding-inline: var(--page-x);
-}
-
-.hairline {
-  border: 0;
-  border-top: 1px solid var(--border);
 }
 
 /* Focus — visible everywhere. Cream ring, since there is no accent. */

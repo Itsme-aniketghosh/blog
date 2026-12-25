@@ -46,7 +46,7 @@
   }
 
   /* Anchor links: underline drawn from the baseline on hover. */
-  .prose a:not(.cp-btn) {
+  .prose a {
     color: var(--text);
     background-image: linear-gradient(currentColor, currentColor);
     background-position: 0 100%;
@@ -58,7 +58,7 @@
       opacity 0.25s var(--ease),
       background-size 0.25s var(--ease);
   }
-  .prose a:not(.cp-btn):hover {
+  .prose a:hover {
     opacity: 1;
     background-size: 100% 2px;
   }
@@ -79,7 +79,7 @@
     margin-top: 0.5em;
   }
   .prose li::marker {
-    color: rgb(var(--text-rgb) / 0.4);
+    color: rgb(var(--text-rgb) / 0.55);
   }
 
   .prose blockquote {
